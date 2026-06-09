@@ -1,0 +1,25 @@
+{
+  "module": "D:\\tavietton\\Research\\20260608\\1_three_species_simulation_with_tuning.py",
+  "params": "outputs\\parameters.json",
+  "output_dir": "outputs\\sensitivity",
+  "parameters": [
+    "k_meso_hunt_prey",
+    "k_meso_avoid_top",
+    "capture_prey_by_meso",
+    "capture_meso_by_top",
+    "meso_initial_distance"
+  ],
+  "multipliers": [
+    0.8,
+    0.9,
+    1.0,
+    1.1,
+    1.2
+  ],
+  "n_trials": 1000,
+  "workers": 18,
+  "chunksize": 16,
+  "L_baseline": 0,
+  "L_effect": 4,
+  "base_seed_offset": 9000000
+}

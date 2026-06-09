@@ -1,0 +1,17 @@
+{
+  "module": "D:\\tavietton\\Research\\20260608\\1_three_species_simulation_with_tuning.py",
+  "params": "outputs\\parameters.json",
+  "output_dir": "outputs\\timestep_sensitivity",
+  "n_trials": 1000,
+  "workers": 18,
+  "chunksize": 16,
+  "dt_values": [
+    0.04,
+    0.02
+  ],
+  "L_values": [
+    0,
+    4
+  ],
+  "base_seed_offset": 12000000
+}
