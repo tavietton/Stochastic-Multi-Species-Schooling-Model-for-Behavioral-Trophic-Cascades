@@ -1,58 +1,99 @@
+# Parallel reproducibility package: stochastic schooling trophic cascade
 
-# Three-species stochastic food-chain simulation package
+This repository contains CPU-parallel Python scripts for a three-species stochastic schooling trophic-cascade simulation and post-run robustness checks.
 
-This package contains code for exploratory simulations of the three-species averaged-interaction model:
+## Workstation target
 
-- species 1: prey,
-- species 2: mesopredators,
-- species 3: top predators.
+The scripts are configured for a workstation with multiple logical CPU processors. By default, they use about 90% of available logical CPUs. You can override this behavior with `--workers`.
 
-## Run order
+The GPU is not used because the simulation is NumPy/CPU-based and consists of many independent stochastic realizations. The efficient strategy is therefore multiprocessing over realizations.
 
-1. Run all simulations and generate outputs:
+## Files
+
+- `1_three_species_simulation_with_tuning.py`  
+  Runs automatic parameter tuning, then performs the final `L`-sweep and `eta`-sweep simulations. Final simulations are parallelized.
+
+- `2_targeted_parameter_sensitivity.py`  
+  Runs local one-at-a-time parameter-sensitivity analysis using the tuned parameters saved by the main script. This script is also parallelized.
+
+- `3_timestep_sensitivity.py`  
+  Runs a time-step sensitivity check for selected `dt` and `L` values using the tuned parameters saved by the main script.
+
+- `requirements.txt`  
+  Minimal Python dependencies.
+
+## Installation
+
+Create and activate a Python environment, then install dependencies:
 
 ```bash
-python src/1_run_three_species_simulation.py
+pip install -r requirements.txt
 ```
 
-2. Regenerate figures from saved CSV files, without rerunning simulations:
+## Recommended Windows PowerShell commands
 
-```bash
-python src/2_regenerate_figures_from_outputs.py
+Run the main experiment:
+
+```powershell
+python ._three_species_simulation_with_tuning.py --workers 18 *> main_run.log
 ```
 
-## Outputs
+After the main experiment finishes, run the targeted parameter-sensitivity analysis:
 
-The main script saves:
+```powershell
+python ._targeted_parameter_sensitivity.py --workers 18 --n-trials 1000 --multipliers 0.8,0.9,1.0,1.1,1.2 *> parameter_sensitivity.log
+```
+
+Then run the time-step sensitivity check:
+
+```powershell
+python ._timestep_sensitivity.py --workers 18 --n-trials 1000 *> timestep_sensitivity.log
+```
+
+If you want to keep the workstation slightly more responsive, use `--workers 16` instead of `--workers 18`.
+
+## Expected main output
+
+The main run writes files under `outputs/`, including:
 
 - `outputs/parameters.json`
 - `outputs/results_raw.csv`
 - `outputs/timeseries_metrics.csv`
 - `outputs/summary_by_scenario.csv`
+- `outputs/cascade_index_by_L.csv`
 - `outputs/README_outputs.md`
-- `outputs/figures/patterns_vs_top_predator_number.png`
-- `outputs/figures/patterns_vs_fear_strength.png`
-- `outputs/figures/cascade_index.png`
-- `outputs/trajectories/sample_trajectory_vary_L_Ldefault_rep0.npz`
+- `outputs/figures/*.png`
+- `outputs/trajectories/*.npz`
 
-## Metrics
+The tuning step also writes files under `outputs/tuning/`, including:
 
-The code computes patterns A--D:
+- `outputs/tuning/best_params.json`
+- `outputs/tuning/best_tuning_summary.json`
+- `outputs/tuning/tuning_log.jsonl`
 
-- A: mesopredator hunting efficiency,
-- B: prey survival / prey release,
-- C: mesopredator polarization,
-- D: mesopredator spatial dispersion, measured by connected components and nearest-neighbor distance.
+## Expected targeted sensitivity output
 
-## Server recommendations
+The targeted parameter-sensitivity run writes files under `outputs/sensitivity/`, including:
 
-For exploratory checks, use the default settings. For publication-quality results, edit `PARAMS` in `src/1_run_three_species_simulation.py` and increase:
+- `outputs/sensitivity/sensitivity_config.json`
+- `outputs/sensitivity/sensitivity_raw.csv`
+- `outputs/sensitivity/sensitivity_summary.csv`
+- `outputs/sensitivity/sensitivity_diagnostics.csv`
+- `outputs/sensitivity/sensitivity_flags.csv`
+- `outputs/sensitivity/README_sensitivity.md`
+- `outputs/sensitivity/figures/*.png`
 
-- `n_trials`, e.g. 50--200,
-- `T`, e.g. 30--60,
+## Expected time-step sensitivity output
 
-and reduce:
+The time-step sensitivity run writes files under `outputs/timestep_sensitivity/`, including:
 
-- `dt`, e.g. 0.01--0.02.
+- `outputs/timestep_sensitivity/timestep_sensitivity_config.json`
+- `outputs/timestep_sensitivity/timestep_sensitivity_raw.csv`
+- `outputs/timestep_sensitivity/timestep_sensitivity_summary.csv`
 
-Dependencies: `numpy`, `pandas`, `matplotlib`.
+## Notes
+
+- Use `--reuse-existing-best` if you already have `outputs/tuning/best_params.json` and do not want to tune again.
+- Use `--skip-tuning` only for debugging; it uses the base parameters rather than the tuned accepted candidate.
+- The scripts set NumPy-related thread environment variables to `1` to avoid CPU oversubscription when many worker processes are used.
+- The scripts are deterministic for fixed parameters, seed settings, and command-line options.
